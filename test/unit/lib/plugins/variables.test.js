@@ -10,16 +10,20 @@ describe('Variables', () => {
     return variables
   }
 
-  function configure () {
+  function configure (nop) {
     const log = { debug: console.debug, error: console.error }
     const errors = []
-    return new Variables(undefined, github, { owner: org, repo }, [{ name: 'test', value: 'test' }], log, errors)
+    return new Variables(nop, github, { owner: org, repo }, [{ name: 'test', value: 'test' }], log, errors)
   }
 
-  beforeAll(() => {
+  beforeEach(() => {
     github = {
       request: jest.fn().mockReturnValue(Promise.resolve(true))
     }
+    github.request.endpoint = jest.fn((route, params) => ({
+      url: route,
+      body: params
+    }))
   })
 
   it('sync', () => {
@@ -73,6 +77,36 @@ describe('Variables', () => {
           name: 'TEST',
           value: 'test'
         })
+      )
+    })
+  })
+
+  it('does not call mutating APIs in dry-run mode', () => {
+    const plugin = configure(true)
+
+    when(github.request)
+      .calledWith('GET /repos/:org/:repo/actions/variables', { org, repo })
+      .mockResolvedValue({
+        data: {
+          variables: [{ name: 'DELETE_ME', value: 'test' }]
+        }
+      })
+
+    return plugin.sync().then(result => {
+      expect(github.request).toHaveBeenCalledTimes(1)
+      expect(github.request).toHaveBeenCalledWith('GET /repos/:org/:repo/actions/variables', { org, repo })
+      expect(github.request).not.toHaveBeenCalledWith(
+        'DELETE /repos/:org/:repo/actions/variables/:variable_name',
+        expect.anything()
+      )
+      expect(github.request).not.toHaveBeenCalledWith(
+        'POST /repos/:org/:repo/actions/variables',
+        expect.anything()
+      )
+      expect(result.flat(3)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ plugin: 'Variables' })
+        ])
       )
     })
   })

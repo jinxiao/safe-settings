@@ -113,7 +113,7 @@ labels:
       color: "#326699"
   exclude:
     # don't delete any labels created on GitHub that starts with "release"
-    - name: ^release
+    - ^release
 
 # Milestones: define milestones for Issues and Pull Requests
 milestones:

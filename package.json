@@ -2,7 +2,7 @@
   "name": "safe-settings",
   "version": "0.1.0-rc.26",
   "description": "",
-  "repository": "https://github.com/github/safe-settings.git",
+  "repository": "https://github.com/jinxiao/safe-settings.git",
   "main": "index.js",
   "scripts": {
     "build:schema": "./script/build-schema",
@@ -22,8 +22,8 @@
     "test:integration": "jest --roots=lib --roots=test/integration",
     "test:integration:debug": "LOG_LEVEL=debug DEBUG=nock run-s test:integration"
   },
-  "author": "Yadhav Jayaraman",
-  "license": "ISC",
+  "author": "Jin Xiao",
+  "license": "Apache-2.0",
   "dependencies": {
     "@apidevtools/json-schema-ref-parser": "^14.2.1",
     "@probot/adapter-aws-lambda-serverless": "^4.0.3",

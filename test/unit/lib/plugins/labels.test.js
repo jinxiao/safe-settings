@@ -146,5 +146,33 @@ describe('Labels', () => {
         expect(github.rest.issues.createLabel).toHaveBeenCalledTimes(1)
       })
     })
+
+    it('does not delete labels excluded by string patterns', () => {
+      github.paginate.mockReturnValueOnce(Promise.resolve([
+        { name: 'no-change', color: 'FF0000', description: '' },
+        { name: 'released on @7.x.x', color: '000000', description: '' },
+        { name: 'delete-me', color: '000000', description: '' }
+      ]))
+
+      const plugin = configure({
+        exclude: [
+          '^released'
+        ],
+        include: [
+          { name: 'no-change', color: 'FF0000', description: '' }
+        ]
+      })
+
+      return plugin.sync().then(() => {
+        expect(github.rest.issues.deleteLabel).toHaveBeenCalledWith({
+          owner: 'bkeepers',
+          repo: 'test',
+          name: 'delete-me',
+          headers: { accept: 'application/vnd.github.symmetra-preview+json' }
+        })
+
+        expect(github.rest.issues.deleteLabel).toHaveBeenCalledTimes(1)
+      })
+    })
   })
 })

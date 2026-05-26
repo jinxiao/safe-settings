@@ -4,7 +4,7 @@
   "description": "Schema for .github/settings.yml — org-level safe-settings configuration",
   "type": "object",
   "properties": {
-    "repositories": {
+    "repository": {
       "$ref": "#/$defs/RepositorySettings"
     },
     "labels": {
@@ -160,7 +160,19 @@
           "description": "Ignore any labels matching these regexes (don't delete them)",
           "type": "array",
           "items": {
-            "type": "string"
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
           }
         }
       }

@@ -1,7 +1,7 @@
 # 🛡️ GitHub Safe-Settings
 
 [![Create a release](https://github.com/github/safe-settings/actions/workflows/create-release.yml/badge.svg)](https://github.com/github/safe-settings/actions/workflows/create-release.yml)
-[![License: ISC](https://img.shields.io/badge/License-ISC-blue.svg)](https://opensource.org/licenses/ISC)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](https://www.apache.org/licenses/LICENSE-2.0)
 [![Node.js Version](https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen.svg)](https://nodejs.org/)
 
 > **Policy-as-Code for GitHub Organizations**  
@@ -295,6 +295,7 @@ rulesets:
 Notes:
   - For the same branch that is covered by multi-level branch protection rules, contexts defined at the org level are merged into the sub-org and repo level contexts, while contexts defined at the sub-org level are merged into the repo level contexts.
   - Rules from the sub-org level are merged into the repo level when their ruleset share the same name. Becareful not to define the same rule type in both levels as it will be rejected by GitHub.
+  - Rulesets in `settings.yml` are applied at the organization level. Rulesets in `repos/<repo>.yml` are applied at the repository level.
   - When `{{EXTERNALLY_DEFINED}}` is defined for a new branch protection rule or ruleset configuration, they will be deployed with no status checks.
   - When an existing branch protection rule or ruleset configuration is amended with `{{EXTERNALLY_DEFINED}}`, the status checks in the existing rules in GitHub will remain as is.
 
@@ -578,9 +579,9 @@ You can pass environment variables; the easiest way to do it is via a `.env` fil
 
 ## License
 
-`safe-settings` is licensed under the [ISC license](https://github.com/github/safe-settings/blob/master/LICENSE)
+This independent fork is licensed by Jin Xiao under the [Apache License 2.0](LICENSE).
 
-`safe-settings` uses 3rd party libraries, each with their own license. These are found [here](https://github.com/github/safe-settings/blob/master/NOTICE.md).
+This project includes software derived from [github/safe-settings](https://github.com/github/safe-settings), Copyright (c) 2017, GitHub, originally licensed under the ISC License. The upstream ISC notice and third-party notices are preserved in [NOTICE.md](NOTICE.md).
 
 
 [dependabot-link]: https://dependabot.com/

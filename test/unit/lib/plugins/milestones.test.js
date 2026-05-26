@@ -1,10 +1,11 @@
 const Milestones = require('../../../../lib/plugins/milestones')
 
-describe.skip('Milestones', () => {
+describe('Milestones', () => {
   let github
 
-  function configure (config) {
-    return new Milestones(github, { owner: 'bkeepers', repo: 'test' }, config)
+  function configure (config, nop = false) {
+    const log = { debug: jest.fn(), error: console.error }
+    return new Milestones(nop, github, { owner: 'bkeepers', repo: 'test' }, config, log, [])
   }
 
   beforeEach(() => {
@@ -23,6 +24,9 @@ describe.skip('Milestones', () => {
         }
       }
     }
+    github.rest.issues.createMilestone.endpoint = jest.fn(params => ({ url: 'POST /repos/{owner}/{repo}/milestones', body: params }))
+    github.rest.issues.deleteMilestone.endpoint = jest.fn(params => ({ url: 'DELETE /repos/{owner}/{repo}/milestones/{milestone_number}', body: params }))
+    github.rest.issues.updateMilestone.endpoint = jest.fn(params => ({ url: 'PATCH /repos/{owner}/{repo}/milestones/{milestone_number}', body: params }))
   })
 
   describe('sync', () => {
@@ -74,6 +78,27 @@ describe.skip('Milestones', () => {
       expect(github.rest.issues.deleteMilestone).toHaveBeenCalledTimes(1)
       expect(github.rest.issues.updateMilestone).toHaveBeenCalledTimes(2)
       expect(github.rest.issues.createMilestone).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not call mutating APIs in dry-run mode', async () => {
+      github.paginate.mockReturnValueOnce(Promise.resolve([
+        { title: 'remove-milestone', description: 'old-description', due_on: null, state: 'open', number: 1 }
+      ]))
+
+      const plugin = configure([
+        { title: 'added', description: 'new-description', state: 'open' }
+      ], true)
+
+      const result = await plugin.sync()
+
+      expect(github.rest.issues.deleteMilestone).not.toHaveBeenCalled()
+      expect(github.rest.issues.createMilestone).not.toHaveBeenCalled()
+      expect(github.rest.issues.updateMilestone).not.toHaveBeenCalled()
+      expect(result.flat(3)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ plugin: 'Milestones' })
+        ])
+      )
     })
   })
 })

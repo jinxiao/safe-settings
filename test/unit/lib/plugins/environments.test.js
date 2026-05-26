@@ -1429,4 +1429,44 @@ describe('nopifyRequest', () => {
       new NopCommand('Environments', { owner: org, repo }, url, description)
     ]);
   });
+
+  it('should return all environment dry-run commands without mutating requests', async () => {
+    github.request.mockImplementation((route) => {
+      if (route === 'GET /repos/:org/:repo/environments') {
+        return Promise.resolve({ data: { environments: [] } })
+      }
+      return Promise.resolve(true)
+    })
+
+    plugin = new Environments(true, github, { owner: org, repo }, [
+      {
+        name: environment_name,
+        wait_timer: 1,
+        deployment_branch_policy: {
+          protected_branches: false,
+          custom_branch_policies: ['main']
+        },
+        variables: [
+          { name: 'test', value: 'test' }
+        ],
+        deployment_protection_rules: [
+          { app_id: 1 }
+        ]
+      }
+    ], { debug: jest.fn(), error: console.error }, [])
+
+    const result = await plugin.sync()
+    const commands = result.flat(3)
+
+    expect(github.request).toHaveBeenCalledTimes(1)
+    expect(github.request).toHaveBeenCalledWith('GET /repos/:org/:repo/environments', { org, repo })
+    expect(commands).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ action: expect.objectContaining({ msg: 'Update environment settings' }) }),
+        expect.objectContaining({ action: expect.objectContaining({ msg: 'Create deployment branch policy' }) }),
+        expect.objectContaining({ action: expect.objectContaining({ msg: 'Create environment variable' }) }),
+        expect.objectContaining({ action: expect.objectContaining({ msg: 'Create deployment protection rule' }) })
+      ])
+    )
+  });
 });

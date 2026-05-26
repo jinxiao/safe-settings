@@ -4,7 +4,7 @@
   "description": "Schema for .github/repos/{repo-name}.yml — repo-level safe-settings override configuration. Settings here are merged on top of org-level and suborg-level settings for the specific repository.",
   "type": "object",
   "properties": {
-    "repositories": {
+    "repository": {
       "$ref": "#/$defs/RepositorySettings"
     },
     "labels": {
@@ -47,6 +47,13 @@
     },
     "validator": {
       "$ref": "#/$defs/ValidatorSettings"
+    },
+    "rulesets": {
+      "description": "Repository rulesets",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/RulesetSettings"
+      }
     },
     "environments": {
       "description": "Deployment environments",
@@ -153,7 +160,19 @@
           "description": "Ignore any labels matching these regexes (don't delete them)",
           "type": "array",
           "items": {
-            "type": "string"
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
           }
         }
       }

@@ -2,6 +2,9 @@
 class Octokit {}
 const Settings = require('../../../lib/settings')
 const yaml = require('js-yaml')
+const reposSchema = require('../../../schema/repos.json')
+const settingsSchema = require('../../../schema/settings.json')
+const suborgsSchema = require('../../../schema/suborgs.json')
 // jest.mock('../../../lib/settings', () => {
 //   const OriginalSettings = jest.requireActual('../../../lib/settings')
 //   //const orginalSettingsInstance = new OriginalSettings(false, stubContext, mockRepo, config, mockRef, mockSubOrg)
@@ -234,6 +237,62 @@ repository:
       })
     })
   }) // repoOverrideConfig
+
+  describe('schema alignment', () => {
+    it('uses repository as the top-level repository settings key', () => {
+      expect(settingsSchema.properties.repository).toBeDefined()
+      expect(settingsSchema.properties.repositories).toBeUndefined()
+      expect(reposSchema.properties.repository).toBeDefined()
+      expect(reposSchema.properties.repositories).toBeUndefined()
+      expect(suborgsSchema.properties.repository).toBeDefined()
+      expect(suborgsSchema.properties.repositories).toBeUndefined()
+    })
+
+    it('allows repo-level rulesets in repo config schema', () => {
+      expect(reposSchema.properties.rulesets).toBeDefined()
+    })
+  })
+
+  describe('config path patterns', () => {
+    it('matches repo configs with yml and yaml extensions', () => {
+      expect(Settings.REPO_PATTERN.test('.github/repos/repository.yml')).toBe(true)
+      expect(Settings.REPO_PATTERN.test('.github/repos/repository.yaml')).toBe(true)
+    })
+
+    it('matches suborg configs with yml and yaml extensions', () => {
+      expect(Settings.SUB_ORG_PATTERN.test('.github/suborgs/frontend.yml')).toBe(true)
+      expect(Settings.SUB_ORG_PATTERN.test('.github/suborgs/frontend.yaml')).toBe(true)
+    })
+  })
+
+  describe('childPluginsList', () => {
+    it('creates the rulesets plugin for repo-level rulesets', () => {
+      settings = createSettings({})
+      settings.repoConfigs = {
+        'test-repo.yml': {
+          rulesets: [
+            {
+              name: 'Repository ruleset',
+              target: 'branch',
+              enforcement: 'active'
+            }
+          ]
+        }
+      }
+      settings.subOrgConfigs = {}
+
+      const plugins = settings.childPluginsList({ owner: 'test', repo: 'test-repo' })
+
+      expect(plugins).toEqual(
+        expect.arrayContaining([
+          [Settings.PLUGINS.rulesets, expect.arrayContaining([
+            expect.objectContaining({ name: 'Repository ruleset' })
+          ])]
+        ])
+      )
+    })
+  })
+
   describe('loadConfigs', () => {
     describe('load suborg configs', () => {
       beforeEach(() => {
@@ -304,6 +363,37 @@ repository:
       })
     })
   }) // loadConfigs
+
+  describe('suborgproperties', () => {
+    it('expands schema property filters into one query per value', async () => {
+      settings = createSettings({})
+      jest.spyOn(settings, 'getRepositoriesByProperty').mockResolvedValue([{ repository_name: 'repo-for-property' }])
+
+      await settings.getSubOrgRepositories([
+        { property_name: 'team', values: ['platform', 'security'] }
+      ])
+
+      expect(settings.getRepositoriesByProperty).toHaveBeenCalledWith('test', {
+        property_name: 'team',
+        value: 'platform'
+      })
+      expect(settings.getRepositoriesByProperty).toHaveBeenCalledWith('test', {
+        property_name: 'team',
+        value: 'security'
+      })
+    })
+
+    it('preserves legacy property filter format', async () => {
+      settings = createSettings({})
+      jest.spyOn(settings, 'getRepositoriesByProperty').mockResolvedValue([{ repository_name: 'repo-for-property' }])
+
+      await settings.getSubOrgRepositories([
+        { EDP: true }
+      ])
+
+      expect(settings.getRepositoriesByProperty).toHaveBeenCalledWith('test', { EDP: true })
+    })
+  })
 
   describe('loadYaml', () => {
     let settings;
